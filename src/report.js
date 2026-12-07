@@ -1,52 +1,31 @@
 import { formatAge, hoursSince } from "./format.js";
+import {
+  DEFAULT_STATUS_LABEL,
+  HIGH_PRIORITY_AGE_HOURS,
+  MEDIUM_PRIORITY_AGE_HOURS,
+  PRIORITY_LABELS,
+  PRIORITY_RANKS,
+  STATUS_LABELS,
+  STATUS_RANKS,
+} from "./policy.js";
 import { isOverdueFor } from "./week.js";
 
-const statusRank = {
-  open: 1,
-  "in-progress": 2,
-  blocked: 3,
-  review: 4,
-  done: 5,
-};
-
 function statusLabel(st) {
-  if (st === "in-progress") {
-    return "In progress";
-  }
-  if (st === "blocked") {
-    return "Blocked";
-  }
-  if (st === "review") {
-    return "Review";
-  }
-  if (st === "done") {
-    return "Done";
-  }
-  return "Open";
+  return STATUS_LABELS[st] ?? DEFAULT_STATUS_LABEL;
 }
 
 function getPriority(item, age) {
   let x;
   if (item.impact === "high") {
-    x = "HIGH";
-  } else if (age >= 72) {
-    x = "HIGH";
-  } else if (item.impact === "medium" || age >= 24) {
-    x = "MEDIUM";
+    x = PRIORITY_LABELS.high;
+  } else if (age >= HIGH_PRIORITY_AGE_HOURS) {
+    x = PRIORITY_LABELS.high;
+  } else if (item.impact === "medium" || age >= MEDIUM_PRIORITY_AGE_HOURS) {
+    x = PRIORITY_LABELS.medium;
   } else {
-    x = "LOW";
+    x = PRIORITY_LABELS.low;
   }
   return x;
-}
-
-function getPriorityRank(x) {
-  if (x === "HIGH") {
-    return 3;
-  }
-  if (x === "MEDIUM") {
-    return 2;
-  }
-  return 1;
 }
 
 function prepareItems(requests, nowText) {
@@ -62,7 +41,7 @@ function prepareItems(requests, nowText) {
     d.push({
       id: item.id,
       priority: x,
-      priorityRank: getPriorityRank(x),
+      priorityRank: PRIORITY_RANKS[x],
       age,
       status: item.status,
       title: item.title,
@@ -85,7 +64,7 @@ function countRequests(requests, nowText) {
 
   for (const item of requests) {
     counts.n += 1;
-    if (Object.hasOwn(statusRank, item.status)) {
+    if (Object.hasOwn(STATUS_RANKS, item.status)) {
       counts[item.status] += 1;
     }
     if (isOverdueFor(item.createdAt, nowText, item.status)) {
@@ -103,7 +82,7 @@ function compareItems(left, right) {
   if (left.age !== right.age) {
     return right.age - left.age;
   }
-  return statusRank[left.status] - statusRank[right.status];
+  return STATUS_RANKS[left.status] - STATUS_RANKS[right.status];
 }
 
 function sortItems(d) {
